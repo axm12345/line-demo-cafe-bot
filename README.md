@@ -17,11 +17,11 @@ More examples, including when Claude steps in:
 | Customer types | Bot replies | How it decided |
 |---|---|---|
 | what time do you open? | We're open every day from 8:00 AM to 8:00 PM, including weekends and public holidays. | Keyword match ("open"): instant and free |
-| ราคาเท่าไหร่ *(how much?)* | Our menu: Espresso 60 THB, Latte 75 THB, Cappuccino 75 THB, Iced Americano 65 THB… | Thai keyword match ("ราคา") |
+| ราคาเท่าไหร่ *(how much?)* | เมนูของร้าน: เอสเพรสโซ่ 60 บาท, ลาเต้ 75 บาท… *(the menu, in Thai)* | Thai keyword match ("ราคา"), answered in Thai |
 | do you deliver to Silom? | We deliver within a 3km radius via Grab/LINE MAN… | Keyword match ("deliver") |
 | hi, thanks so much! | A short, friendly reply in the customer's language | No keyword, so Claude writes it |
-| can you make a birthday cake for Saturday? | Says thanks, and that they'll check with the owner and follow up | Not in the shop's info, so Claude **doesn't make up an answer** |
-| do you have parking? | That's a great question. Let me check with the team and get back to you shortly! 🙏 | Claude isn't sure, so it **hands off to a human** |
+| can you make a birthday cake for Saturday? | Says thanks, and that they'll check with the owner and follow up | Claude **doesn't make up an answer**, and the owner gets a LINE alert |
+| do you have parking? | That's a great question! Let me check with the team and get back to you shortly 🙏 | Claude isn't sure, so it **hands off to a human** and alerts the owner |
 
 <sub>Keyword replies come word for word from the shop's info (shortened here). Claude writes its replies fresh each time, so the wording varies.</sub>
 
@@ -30,20 +30,28 @@ More examples, including when Claude steps in:
 ```
 customer message
    │
-   ├─ 1. Matches a keyword (English or Thai)?  ──►  send the shop's stored answer
+   ├─ 1. Short, and matches a keyword (English or Thai)?  ──►  send the shop's stored answer, in their language
    │
-   ├─ 2. No match → ask Claude, giving it ONLY the shop's info  ──►  natural reply
+   ├─ 2. Otherwise ask Claude, giving it ONLY the shop's info  ──►  natural reply
    │
-   └─ 3. Claude would have to guess?  ──►  hand off to a human
+   └─ 3. Claude would have to guess, or it's a custom request?  ──►  tell the customer a person will follow up,
+                                                                    and alert the owner on LINE
 ```
 
-- **Keywords first.** Most questions (hours, menu, delivery, location) get an exact answer from `business_data.json`. That's fast, free, and always correct.
-- **AI for everything else.** Claude replies in the customer's language, keeps it short, and is told never to invent prices, hours or policies.
-- **Honest hand-off.** If the answer isn't in the shop's info, the customer hears that a person will follow up, instead of getting a made-up answer.
+- **Keywords first.** Short questions about hours, menu, delivery and location get an exact answer from `business_data.json`, in Thai or English. That's fast, free, and always correct.
+- **AI for everything else.** Claude replies in the customer's language, keeps it short, and is told never to invent prices, hours or policies. A reply that quotes a price not in the shop's info is blocked and handed off.
+- **Honest hand-off.** If the answer isn't in the shop's info, the customer hears that a person will follow up, and the owner gets a LINE alert with the customer's name and message.
+
+## Reliability
+
+- The webhook answers LINE immediately and does the slow work in the background, so LINE never times out.
+- Repeated deliveries of the same event are answered once.
+- If the reply token has expired (for example after the server wakes up), the answer is sent as a push message instead.
+- LINE's typing dots show while Claude is thinking.
 
 ## Make it any shop's bot
 
-1. Put the shop's real hours, menu, delivery zone and location in `business_data.json`.
+1. Put the shop's real hours, menu, delivery zone and location in `business_data.json` (`text` in English, `text_th` in Thai).
 2. Add the ways their customers actually ask things to `KEYWORD_MAP` in `reply_logic.py`.
 
 That's it. The rest of the code stays the same.
@@ -59,7 +67,21 @@ pip install -r requirements.txt
 export LINE_CHANNEL_SECRET=...        # from the LINE Developers Console
 export LINE_CHANNEL_ACCESS_TOKEN=...
 export ANTHROPIC_API_KEY=...
+export OWNER_USER_ID=...              # optional: owner's LINE user ID, for alerts
 python app.py
 ```
 
-Expose it with `ngrok http 5000` and set `https://<your-ngrok-url>/callback` as the webhook in the LINE Developers Console. To keep it running all the time, deploy to Railway or Render with the same three environment variables.
+Expose it with `ngrok http 5000` and set `https://<your-ngrok-url>/callback` as the webhook in the LINE Developers Console.
+
+### Deploying on Render
+
+- Start command: `gunicorn app:app --workers 1 --threads 4 --timeout 60`
+- Environment variables: the four above. `ANTHROPIC_MODEL` is optional (default `claude-sonnet-5-5`).
+- The free plan sleeps after 15 minutes without traffic. Point a free uptime pinger (for example cron-job.org or UptimeRobot) at `https://<your-app>.onrender.com/` every 10 minutes to keep it awake, and turn on **Webhook redelivery** in the LINE Developers Console so messages sent while it wakes up are retried.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
