@@ -123,10 +123,10 @@ def test_owner_alerted_for_custom_request(api, monkeypatch):
     assert "Mali" in alert.messages[0].text and "birthday cake" in alert.messages[0].text
 
 
-def test_owner_not_alerted_about_own_messages(api, monkeypatch):
+def test_owner_alerted_even_when_testing_own_bot(api, monkeypatch):
     monkeypatch.setattr(app_module, "generate_reply", lambda t: Reply("x", notify_owner=True))
     app_module.handle_message(parse(event_body("test", user_id="Uowner")))
-    api.push_message.assert_not_called()
+    assert api.push_message.call_args.args[0].to == "Uowner"
 
 
 def test_no_alert_without_owner_id(api, monkeypatch):
