@@ -158,7 +158,7 @@ def handle_message(event: MessageEvent) -> None:
         logger.info("Reply (%s, owner=%s) to %s", reply.source, reply.notify_owner, user_id)
         send_to_customer(api, event, user_id, reply.text)
 
-        if reply.notify_owner and user_id != OWNER_USER_ID:
+        if reply.notify_owner:
             notify_owner(api, user_id, customer_text, reply.text)
 
 

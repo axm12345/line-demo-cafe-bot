@@ -21,7 +21,7 @@ More examples, including when Claude steps in:
 | do you deliver to Silom? | We deliver within a 3km radius via Grab/LINE MAN… | Keyword match ("deliver") |
 | hi, thanks so much! | A short, friendly reply in the customer's language | No keyword, so Claude writes it |
 | can you make a birthday cake for Saturday? | Says thanks, and that they'll check with the owner and follow up | Claude **doesn't make up an answer**, and the owner gets a LINE alert |
-| do you have parking? | That's a great question! Let me check with the team and get back to you shortly 🙏 | Claude isn't sure, so it **hands off to a human** and alerts the owner |
+| do you have parking? | Thanks for your message! Let me check with the team and get back to you shortly 🙏 | Claude isn't sure, so it **hands off to a human** and alerts the owner |
 
 <sub>Keyword replies come word for word from the shop's info (shortened here). Claude writes its replies fresh each time, so the wording varies.</sub>
 
